@@ -1,0 +1,108 @@
+﻿/* style.qss - shared stylesheet for Heat Transfer app */
+QWidget {
+    background-color: #f4f7fb;
+    color: #1f2937;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 13px;
+}
+
+QLabel#windowTitleHint {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+QLabel.sectionLabel {
+    font-weight: 600;
+    color: #334155;
+}
+
+QDoubleSpinBox, QComboBox {
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 4px 8px;
+    min-height: 28px;
+}
+
+QDoubleSpinBox:focus, QComboBox:focus {
+    border: 1px solid #3b82f6;
+}
+
+QDoubleSpinBox[readOnly="true"] {
+    background-color: #eef2f7;
+    color: #1e293b;
+}
+
+QPushButton {
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: 600;
+    min-width: 90px;
+}
+
+QPushButton:hover {
+    background-color: #e8f1ff;
+    border-color: #93c5fd;
+}
+
+QPushButton:pressed {
+    background-color: #dbeafe;
+}
+
+QPushButton#startButton {
+    background-color: #dcfce7;
+    border: 1px solid #86efac;
+    color: #166534;
+}
+
+QPushButton#startButton:hover {
+    background-color: #bbf7d0;
+}
+
+QPushButton#startButton:checked {
+    background-color: #ef4444;
+    border: 1px solid #dc2626;
+    color: #ffffff;
+}
+
+QPushButton#startButton:checked:hover {
+    background-color: #dc2626;
+}
+
+QSlider::groove:vertical {
+    background: #dbe4ee;
+    width: 8px;
+    border-radius: 4px;
+}
+
+QSlider::handle:vertical {
+    background: #3b82f6;
+    border: 1px solid #2563eb;
+    height: 18px;
+    margin: 0 -5px;
+    border-radius: 9px;
+}
+
+QSlider::handle:vertical:hover {
+    background: #2563eb;
+}
+
+QFrame#body1 {
+    background-color: #dc2626;
+    border: 2px solid #991b1b;
+    border-radius: 6px;
+}
+
+QFrame#body2 {
+    background-color: #1f2937;
+    border: 2px solid #111827;
+    border-radius: 6px;
+}
+
+QFrame#conductingBar {
+    background-color: #9ca3af;
+    border: 1px solid #6b7280;
+    border-radius: 4px;
+}
