@@ -3,7 +3,6 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QAbstractSpinBox,
     QApplication,
     QDoubleSpinBox,
     QFrame,
@@ -35,7 +34,6 @@ class HeatTransfer(QWidget):
             with open(style_path, "r", encoding="utf-8") as style_file:
                 self.setStyleSheet(style_file.read())
         except FileNotFoundError:
-            # Stylesheet is optional at runtime; UI should still load.
             pass
 
     def setupUI(self):
@@ -46,7 +44,6 @@ class HeatTransfer(QWidget):
         main_layout.setContentsMargins(24, 20, 24, 20)
         main_layout.setSpacing(16)
 
-        # --- Conductivity controls (top center, above gray bar) ---
         conductivity_layout = QVBoxLayout()
         conductivity_layout.setSpacing(4)
 
@@ -68,20 +65,19 @@ class HeatTransfer(QWidget):
         conductivity_layout.addWidget(self.conductivity_spin, alignment=Qt.AlignmentFlag.AlignCenter)
         main_layout.addLayout(conductivity_layout)
 
-        # --- Visual bodies and bridge row ---
         bodies_row = QHBoxLayout()
         bodies_row.setSpacing(0)
         bodies_row.setContentsMargins(0, 0, 0, 0)
 
         self.left_slider = QSlider(Qt.Orientation.Vertical)
-        self.left_slider.setRange(0, 300)
+        self.left_slider.setRange(0, 200)
         self.left_slider.setValue(200)
         self.left_slider.setFixedHeight(280)
         self.left_slider.setTickPosition(QSlider.TickPosition.TicksBothSides)
         self.left_slider.setTickInterval(25)
 
         self.right_slider = QSlider(Qt.Orientation.Vertical)
-        self.right_slider.setRange(0, 300)
+        self.right_slider.setRange(0, 200)
         self.right_slider.setValue(0)
         self.right_slider.setFixedHeight(280)
         self.right_slider.setTickPosition(QSlider.TickPosition.TicksBothSides)
@@ -112,7 +108,7 @@ class HeatTransfer(QWidget):
 
         main_layout.addLayout(bodies_row)
 
-        # --- Lower controls: left params, center buttons, right params ---
+
         controls_row = QHBoxLayout()
         controls_row.setSpacing(24)
 
@@ -153,11 +149,9 @@ class HeatTransfer(QWidget):
         main_layout.addLayout(controls_row)
         main_layout.addStretch(1)
 
-        # --- Slider -> read-only temperature display connections ---
         self.left_slider.valueChanged.connect(self.on_left_slider_changed)
         self.right_slider.valueChanged.connect(self.on_right_slider_changed)
 
-        # Ensure displays match initial slider values.
         self.on_left_slider_changed(self.left_slider.value())
         self.on_right_slider_changed(self.right_slider.value())
 
@@ -169,15 +163,10 @@ class HeatTransfer(QWidget):
         temp_label = QLabel("Temp.")
         temp_label.setProperty("class", "sectionLabel")
 
-        temp_spin = QDoubleSpinBox()
-        temp_spin.setSuffix(" °C")
-        temp_spin.setDecimals(1)
-        temp_spin.setRange(0.0, 300.0)
-        temp_spin.setReadOnly(True)
-        temp_spin.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
-        temp_spin.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        temp_spin.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        temp_spin.setFixedWidth(140)
+        temp_display = QLabel()
+        temp_display.setProperty("class", "tempValue")
+        temp_display.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        temp_display.setFixedWidth(160)
 
         mass_label = QLabel("Mass")
         mass_label.setProperty("class", "sectionLabel")
@@ -190,9 +179,9 @@ class HeatTransfer(QWidget):
         mass_spin.setSingleStep(0.10)
         mass_spin.setValue(10.00)
         mass_spin.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        mass_spin.setFixedWidth(140)
+        mass_spin.setFixedWidth(160)
 
-        heat_cap_label = QLabel("H. Cap.")
+        heat_cap_label = QLabel("heat_cap")
         heat_cap_label.setProperty("class", "sectionLabel")
 
         heat_cap_spin = QDoubleSpinBox()
@@ -203,31 +192,31 @@ class HeatTransfer(QWidget):
         heat_cap_spin.setSingleStep(0.01)
         heat_cap_spin.setValue(0.40)
         heat_cap_spin.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        heat_cap_spin.setFixedWidth(140)
+        heat_cap_spin.setFixedWidth(160)
 
         layout.addWidget(temp_label, 0, 0)
-        layout.addWidget(temp_spin, 0, 1)
+        layout.addWidget(temp_display, 0, 1)
         layout.addWidget(mass_label, 1, 0)
         layout.addWidget(mass_spin, 1, 1)
         layout.addWidget(heat_cap_label, 2, 0)
         layout.addWidget(heat_cap_spin, 2, 1)
 
         if side == "left":
-            self.left_temp_spin = temp_spin
+            self.left_temp_display = temp_display
             self.left_mass_spin = mass_spin
             self.left_heat_cap_spin = heat_cap_spin
         else:
-            self.right_temp_spin = temp_spin
+            self.right_temp_display = temp_display
             self.right_mass_spin = mass_spin
             self.right_heat_cap_spin = heat_cap_spin
 
         return layout
 
     def on_left_slider_changed(self, value):
-        self.left_temp_spin.setValue(float(value))
+        self.left_temp_display.setText(f"{value:.1f} °C")
 
     def on_right_slider_changed(self, value):
-        self.right_temp_spin.setValue(float(value))
+        self.right_temp_display.setText(f"{value:.1f} °C")
 
     def on_start_toggled(self, checked):
         self.is_running = checked

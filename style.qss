@@ -33,6 +33,15 @@ QDoubleSpinBox[readOnly="true"] {
     color: #1e293b;
 }
 
+QLabel.tempValue {
+    background-color: #eef2f7;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 4px 8px;
+    min-height: 28px;
+}
+
 QPushButton {
     background-color: #ffffff;
     border: 1px solid #cbd5e1;
