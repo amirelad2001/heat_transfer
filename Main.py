@@ -167,6 +167,9 @@ class HeatTransfer(QWidget):
 
         self.left_temperature_changed()
         self.right_temperature_changed()
+        red1 = int((self.left_slider.value() / 200) * 255)
+        red2 = int((self.right_slider.value() / 200) * 255)
+        self.conducting_bar.setStyleSheet("background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgb({red1}, 0, 0), stop:1 rgb({red2}, 0, 0));")
 
     def create_side_controls(self, side):
         layout = QGridLayout()
@@ -286,6 +289,7 @@ class HeatTransfer(QWidget):
         red2 = int((T2 / 200) * 255)
         self.body1.setStyleSheet(f"background-color: rgb({red1}, 0, 0);")
         self.body2.setStyleSheet(f"background-color: rgb({red2}, 0, 0);")
+        self.conducting_bar.setStyleSheet(f"background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgb({red1}, 0, 0), stop:1 rgb({red2}, 0, 0));")
 
     
 
