@@ -1,10 +1,13 @@
-﻿from pathlib import Path
+from pathlib import Path
+import csv
+import os
 
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
 from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
+    QLabel,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -12,11 +15,11 @@ from PySide6.QtWidgets import (
 
 
 class GraphWindow(QWidget):
-    def __init__(self, main_window):
+    def __init__(self, parent=None):
         super().__init__()
-        self.main_window = main_window
-        self.setWindowTitle("Graph Window")
-        self.setMinimumSize(900, 520)
+        self.main_window = parent
+        self.setWindowTitle("Temperature Graphs")
+        self.setMinimumSize(800, 600)
 
         self.setupUI()
         self.load_stylesheet()
@@ -30,64 +33,79 @@ class GraphWindow(QWidget):
             pass
 
     def setupUI(self):
-        main_layout = QHBoxLayout(self)
+        main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(16, 16, 16, 16)
-        main_layout.setSpacing(16)
+        main_layout.setSpacing(12)
 
-        # --- Left side: plot area ---
-        self.figure = Figure(figsize=(6, 4))
-        self.canvas = FigureCanvas(self.figure)
-        self.axes = self.figure.add_subplot(111)
-        self.reset_axes()
-        self.figure.tight_layout()
-        self.axes.set_xlim(0.0, 1.0)
-        self.axes.set_ylim(0.0, 1.0)
-        self.canvas.draw_idle()
-
-        # --- Right side: controls panel ---
-        controls_layout = QVBoxLayout()
+        controls_layout = QHBoxLayout()
         controls_layout.setSpacing(10)
 
+        body_label = QLabel("Select Body:")
         self.body_combo = QComboBox()
         self.body_combo.addItems(["Body 1", "Body 2"])
-        self.body_combo.setMinimumWidth(160)
 
-        self.draw_button = QPushButton("Draw")
+        self.plot_button = QPushButton("Plot")
         self.clear_button = QPushButton("Clear")
-        self.export_button = QPushButton("Export to CSV")
+        self.export_button = QPushButton("Export to Excel")
 
-        self.draw_button.clicked.connect(self.on_draw_clicked)
-        self.clear_button.clicked.connect(self.on_clear_clicked)
-        self.export_button.clicked.connect(self.on_export_clicked)
+        self.plot_button.clicked.connect(self.plot_graph)
+        self.clear_button.clicked.connect(self.clear_graph)
+        self.export_button.clicked.connect(self.export_to_excel)
 
+        controls_layout.addWidget(body_label)
         controls_layout.addWidget(self.body_combo)
-        controls_layout.addWidget(self.draw_button)
+        controls_layout.addWidget(self.plot_button)
         controls_layout.addWidget(self.clear_button)
         controls_layout.addWidget(self.export_button)
         controls_layout.addStretch(1)
 
-        controls_panel = QWidget()
-        controls_panel.setLayout(controls_layout)
-        controls_panel.setFixedWidth(190)
+        self.figure = Figure(figsize=(6, 4))
+        self.canvas = FigureCanvas(self.figure)
+        self.ax = self.figure.add_subplot(111)
 
+        main_layout.addLayout(controls_layout)
         main_layout.addWidget(self.canvas, stretch=1)
-        main_layout.addWidget(controls_panel)
 
-    def reset_axes(self):
-        self.axes.clear()
-        self.axes.set_xlabel("Time (s)")
-        self.axes.set_ylabel("Temperature (°C)")
-        self.axes.set_xlim(0.0, 1.0)
-        self.axes.set_ylim(0.0, 1.0)
-        self.canvas.draw_idle()
+    def plot_graph(self):
+        if len(self.main_window.time_history) == 0:
+            return
 
-    def on_draw_clicked(self):
-        # UI-only step: plotting logic will be added later.
-        pass
+        selected_body = self.body_combo.currentText()
+        if selected_body == "Body 1":
+            temps = self.main_window.body1_temp_history
+        else:
+            temps = self.main_window.body2_temp_history
 
-    def on_clear_clicked(self):
-        self.reset_axes()
+        self.ax.plot(self.main_window.time_history, temps, label=selected_body)
+        self.ax.set_title("Temperature vs Time")
+        self.ax.set_xlabel("Time [s]")
+        self.ax.set_ylabel("Temperature [°C]")
+        self.ax.legend()
+        self.ax.grid(True)
+        self.canvas.draw()
 
-    def on_export_clicked(self):
-        # UI-only step: CSV export logic will be added later.
-        pass
+    def clear_graph(self):
+        self.ax.clear()
+        self.ax.set_title("Temperature vs Time")
+        self.ax.set_xlabel("Time [s]")
+        self.ax.set_ylabel("Temperature [°C]")
+        self.ax.grid(True)
+        self.canvas.draw()
+
+    def export_to_excel(self):
+        if len(self.main_window.time_history) == 0:
+            return
+
+        filename = "heat_transfer_results.csv"
+        with open(filename, "w", newline="") as file:
+            writer = csv.writer(file)
+            writer.writerow(["Time [s]", "Body 1 Temp [C]", "Body 2 Temp [C]"])
+
+            for i in range(len(self.main_window.time_history)):
+                writer.writerow([
+                    self.main_window.time_history[i],
+                    self.main_window.body1_temp_history[i],
+                    self.main_window.body2_temp_history[i]
+                ])
+
+        os.startfile(filename)

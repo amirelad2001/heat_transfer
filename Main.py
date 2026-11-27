@@ -28,12 +28,17 @@ class HeatTransfer(QWidget):
         self.is_running = False
         self.left_body = None
         self.right_body = None
+        self.current_time = 0
+        self.time_history = []
+        self.body1_temp_history = []
+        self.body2_temp_history = []
         self.dt = 0.01
         self.timer = QTimer(self)
         self.timer.setInterval(int(self.dt * 1000))  
         self.timer.timeout.connect(self.timer_method)
         self.setupUI()
         self.load_stylesheet()
+        
 
 
     def load_stylesheet(self):
@@ -243,6 +248,10 @@ class HeatTransfer(QWidget):
                 self.right_mass_spin.value(),
                 self.right_heat_cap_spin.value(),
                 self.right_slider.value())
+            self.current_time = 0
+            self.time_history = [0]
+            self.body1_temp_history = [self.left_body.T]
+            self.body2_temp_history = [self.right_body.T]
             self.timer.start()
         else:
             self.start_button.setText("Start")
@@ -258,6 +267,10 @@ class HeatTransfer(QWidget):
 
         T1 = self.left_body.heat_adding(-Q)
         T2 = self.right_body.heat_adding(Q)
+        self.current_time += self.dt
+        self.time_history.append(self.current_time)
+        self.body1_temp_history.append(T1)
+        self.body2_temp_history.append(T2)
 
         self.left_slider.blockSignals(True)
         self.right_slider.blockSignals(True)
