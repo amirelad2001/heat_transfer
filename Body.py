@@ -1,3 +1,9 @@
+
+
+
+
+
+
 class Body:
     def __init__(self,mass,C,T):
         if mass <= 0:

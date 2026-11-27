@@ -1,7 +1,7 @@
 ﻿import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt,QTimer
 from PySide6.QtWidgets import (
     QApplication,
     QDoubleSpinBox,
@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 from aboutwindow import AboutWindow
 from GraphWindow import GraphWindow
+from Body import Body
 
 
 class HeatTransfer(QWidget):
@@ -25,8 +26,15 @@ class HeatTransfer(QWidget):
         self.graph_window = GraphWindow(self)
         self.about_window = AboutWindow()
         self.is_running = False
+        self.left_body = None
+        self.right_body = None
+        self.dt = 0.01
+        self.timer = QTimer(self)
+        self.timer.setInterval(int(self.dt * 1000))  
+        self.timer.timeout.connect(self.timer_method)
         self.setupUI()
         self.load_stylesheet()
+
 
     def load_stylesheet(self):
         style_path = Path(__file__).with_name("style.qss")
@@ -36,6 +44,7 @@ class HeatTransfer(QWidget):
         except FileNotFoundError:
             pass
 
+    
     def setupUI(self):
         self.setWindowTitle("Heat Transfer")
         self.setMinimumSize(980, 620)
@@ -122,8 +131,7 @@ class HeatTransfer(QWidget):
         self.start_button.setObjectName("startButton")
         self.start_button.setCheckable(True)
         self.start_button.setMinimumWidth(130)
-        self.start_button.toggled.connect(self.on_start_toggled)
-
+        self.start_button.toggled.connect(self.start_stop_button_method)
         self.graphs_button = QPushButton("Graphs")
         self.graphs_button.setMinimumWidth(130)
         self.graphs_button.clicked.connect(self.open_graph_window)
@@ -149,11 +157,11 @@ class HeatTransfer(QWidget):
         main_layout.addLayout(controls_row)
         main_layout.addStretch(1)
 
-        self.left_slider.valueChanged.connect(self.on_left_slider_changed)
-        self.right_slider.valueChanged.connect(self.on_right_slider_changed)
+        self.left_slider.valueChanged.connect(self.left_temperature_changed)
+        self.right_slider.valueChanged.connect(self.right_temperature_changed)
 
-        self.on_left_slider_changed(self.left_slider.value())
-        self.on_right_slider_changed(self.right_slider.value())
+        self.left_temperature_changed()
+        self.right_temperature_changed()
 
     def create_side_controls(self, side):
         layout = QGridLayout()
@@ -212,15 +220,61 @@ class HeatTransfer(QWidget):
 
         return layout
 
-    def on_left_slider_changed(self, value):
-        self.left_temp_display.setText(f"{value:.1f} °C")
+    def left_temperature_changed(self):
+        temp = self.left_slider.value()
+        self.left_temp_display.setText(f"{temp:.1f} °C")
+        red = int((temp / 200) * 255)
+        self.body1.setStyleSheet(f"background-color: rgb({red}, 0, 0);")
 
-    def on_right_slider_changed(self, value):
-        self.right_temp_display.setText(f"{value:.1f} °C")
+    def right_temperature_changed(self):
+        temp = self.right_slider.value()
+        self.right_temp_display.setText(f"{temp:.1f} °C")
+        red = int((temp / 200) * 255)
+        self.body2.setStyleSheet(f"background-color: rgb({red}, 0, 0);")
 
-    def on_start_toggled(self, checked):
-        self.is_running = checked
-        self.start_button.setText("Stop" if checked else "Start")
+    def start_stop_button_method(self):
+        if self.start_button.isChecked():
+            self.start_button.setText("Stop")
+            self.left_body = Body(
+                self.left_mass_spin.value(),
+                self.left_heat_cap_spin.value(),
+                self.left_slider.value())
+            self.right_body = Body(
+                self.right_mass_spin.value(),
+                self.right_heat_cap_spin.value(),
+                self.right_slider.value())
+            self.timer.start()
+        else:
+            self.start_button.setText("Start")
+            self.timer.stop()
+            self.left_slider.setValue(200)
+            self.right_slider.setValue(0)
+            self.left_temperature_changed()
+            self.right_temperature_changed()
+
+    def timer_method(self):
+        k = self.conductivity_spin.value()
+        Q = k * (self.left_body.T - self.right_body.T) * self.dt
+
+        T1 = self.left_body.heat_adding(-Q)
+        T2 = self.right_body.heat_adding(Q)
+
+        self.left_slider.blockSignals(True)
+        self.right_slider.blockSignals(True)
+        self.left_slider.setValue(round(T1))
+        self.right_slider.setValue(round(T2))
+        self.left_slider.blockSignals(False)
+        self.right_slider.blockSignals(False)
+
+        self.left_temp_display.setText(f"{T1:.1f} °C")
+        self.right_temp_display.setText(f"{T2:.1f} °C")
+
+        red1 = int((T1 / 200) * 255)
+        red2 = int((T2 / 200) * 255)
+        self.body1.setStyleSheet(f"background-color: rgb({red1}, 0, 0);")
+        self.body2.setStyleSheet(f"background-color: rgb({red2}, 0, 0);")
+
+    
 
     def open_graph_window(self):
         self.graph_window.show()
