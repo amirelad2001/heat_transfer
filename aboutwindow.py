@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 NAME = "Amir Elad"
 EMAIL = "123amire@gmail.com"
 LINKEDIN_URL = "https://www.linkedin.com/in/amir-elad-bbbb853b4/"
+REPOSITORY_URL = "https://github.com/amirelad2001/heat_transfer"
 HEBREW_RESUME_PATH = Path.home() / "Downloads" / "אמיר אלעד קוח עברית (1).docx"
 ENGLISH_RESUME_PATH = Path(__file__).with_name("Amir_Elad_Resume_English.docx")
 
@@ -27,8 +28,8 @@ class AboutWindow(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("About me")
-        self.setMinimumSize(380, 540)
-        self.resize(440, 590)
+        self.setMinimumSize(380, 580)
+        self.resize(440, 630)
         self.setObjectName("aboutWindow")
         self.setStyleSheet(
             """
@@ -100,6 +101,22 @@ class AboutWindow(QWidget):
         )
         contact_layout.addWidget(email_heading)
         contact_layout.addWidget(self.my_email)
+
+        github_heading = QLabel("GITHUB REPOSITORY")
+        github_heading.setStyleSheet(
+            "color: #64748b; font-size: 10px; font-weight: 700; "
+            "letter-spacing: 1px; background: transparent;"
+        )
+        self.github_link = QLabel(
+            f'<a href="{REPOSITORY_URL}">amirelad2001/heat_transfer</a>'
+        )
+        self.github_link.setOpenExternalLinks(True)
+        self.github_link.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.github_link.setStyleSheet(
+            "color: #2563eb; font-size: 14px; background: transparent;"
+        )
+        contact_layout.addWidget(github_heading)
+        contact_layout.addWidget(self.github_link)
 
         resume_heading = QLabel("RESUME")
         resume_heading.setStyleSheet(
