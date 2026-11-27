@@ -4,6 +4,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt,QTimer
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QDoubleSpinBox,
     QFrame,
     QGridLayout,
@@ -52,7 +53,7 @@ class HeatTransfer(QWidget):
     
     def setupUI(self):
         self.setWindowTitle("Heat Transfer")
-        self.setMinimumSize(980, 620)
+        self.setMinimumSize(980, 680)
 
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(24, 20, 24, 20)
@@ -217,16 +218,52 @@ class HeatTransfer(QWidget):
         layout.addWidget(heat_cap_label, 2, 0)
         layout.addWidget(heat_cap_spin, 2, 1)
 
+        material_label = QLabel("Material")
+        material_label.setProperty("class", "sectionLabel")
+
+        material_combo = QComboBox()
+        material_combo.setFixedWidth(160)
+        material_combo.addItems(["Custom", "Copper", "Aluminum", "Iron", "Water"])
+
+        heater_label = QLabel("Heater")
+        heater_label.setProperty("class", "sectionLabel")
+
+        heater_spin = QDoubleSpinBox()
+        heater_spin.setSuffix(" W")
+        heater_spin.setDecimals(1)
+        heater_spin.setRange(0.0, 5000.0)
+        heater_spin.setSingleStep(10.0)
+        heater_spin.setValue(0.0)
+        heater_spin.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        heater_spin.setFixedWidth(160)
+
+        layout.addWidget(material_label, 3, 0)
+        layout.addWidget(material_combo, 3, 1)
+        layout.addWidget(heater_label, 4, 0)
+        layout.addWidget(heater_spin, 4, 1)
+
         if side == "left":
             self.left_temp_display = temp_display
             self.left_mass_spin = mass_spin
             self.left_heat_cap_spin = heat_cap_spin
+            self.left_material_combo = material_combo
+            self.left_heater_spin = heater_spin
+            self.left_material_combo.currentTextChanged.connect(self.left_material_changed)
         else:
             self.right_temp_display = temp_display
             self.right_mass_spin = mass_spin
             self.right_heat_cap_spin = heat_cap_spin
+            self.right_material_combo = material_combo
+            self.right_heater_spin = heater_spin
+            self.right_material_combo.currentTextChanged.connect(self.right_material_changed)
 
         return layout
+
+    def left_material_changed(self):
+        pass
+
+    def right_material_changed(self):
+        pass
 
     def left_temperature_changed(self):
         temp = self.left_slider.value()
