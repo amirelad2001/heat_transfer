@@ -197,7 +197,7 @@ class HeatTransfer(QWidget):
         mass_spin.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         mass_spin.setFixedWidth(160)
 
-        heat_cap_label = QLabel("heat_cap")
+        heat_cap_label = QLabel("heat cap.")
         heat_cap_label.setProperty("class", "sectionLabel")
 
         heat_cap_spin = QDoubleSpinBox()
