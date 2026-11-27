@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPushButton,
     QSlider,
     QVBoxLayout,
@@ -168,10 +169,8 @@ class HeatTransfer(QWidget):
 
         self.left_temperature_changed()
         self.right_temperature_changed()
-        red1 = int((self.left_slider.value() / 200) * 255)
-        red2 = int((self.right_slider.value() / 200) * 255)
-        self.conducting_bar.setStyleSheet("background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgb({red1}, 0, 0), stop:1 rgb({red2}, 0, 0));")
 
+        
     def create_side_controls(self, side):
         layout = QGridLayout()
         layout.setHorizontalSpacing(10)
@@ -260,23 +259,49 @@ class HeatTransfer(QWidget):
         return layout
 
     def left_material_changed(self):
-        pass
+        materials = {
+            "Copper": 385.0,
+            "Aluminum": 900.0,
+            "Iron": 450.0,
+            "Water": 4184.0}
+        
+        mat = self.left_material_combo.currentText()
+        if mat in materials:
+            self.left_heat_cap_spin.setValue(materials[mat])
+            self.left_heat_cap_spin.setEnabled(False)
+        else:
+            self.left_heat_cap_spin.setEnabled(True)
 
     def right_material_changed(self):
-        pass
+        materials = {
+            "Copper": 385.0,
+            "Aluminum": 900.0,
+            "Iron": 450.0,
+            "Water": 4184.0}
+        
+        mat = self.right_material_combo.currentText()
+        if mat in materials:
+            self.right_heat_cap_spin.setValue(materials[mat])
+            self.right_heat_cap_spin.setEnabled(False)
+        else:
+            self.right_heat_cap_spin.setEnabled(True)
 
     def left_temperature_changed(self):
         temp = self.left_slider.value()
         self.left_temp_display.setText(f"{temp:.1f} °C")
-        red = int((temp / 200) * 255)
-        self.body1.setStyleSheet(f"background-color: rgb({red}, 0, 0);")
+        red1 = int((temp / 200) * 255)
+        red2 = int((self.right_slider.value() / 200) * 255)
+        self.body1.setStyleSheet(f"background-color: rgb({red1}, 0, 0);")
+        self.conducting_bar.setStyleSheet(f"background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgb({red1}, 0, 0), stop:1 rgb({red2}, 0, 0));")
 
     def right_temperature_changed(self):
         temp = self.right_slider.value()
         self.right_temp_display.setText(f"{temp:.1f} °C")
-        red = int((temp / 200) * 255)
-        self.body2.setStyleSheet(f"background-color: rgb({red}, 0, 0);")
-
+        red1 = int((self.left_slider.value() / 200) * 255)
+        red2 = int((temp / 200) * 255)
+        self.body2.setStyleSheet(f"background-color: rgb({red2}, 0, 0);")
+        self.conducting_bar.setStyleSheet(f"background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgb({red1}, 0, 0), stop:1 rgb({red2}, 0, 0));")
+    
     def start_stop_button_method(self):
         if self.start_button.isChecked():
             self.start_button.setText("Stop")
@@ -304,9 +329,12 @@ class HeatTransfer(QWidget):
     def timer_method(self):
         k = self.conductivity_spin.value()
         Q = k * (self.left_body.T - self.right_body.T) * self.dt
+        Q_heater1 = self.left_heater_spin.value() * self.dt
+        Q_heater2 = self.right_heater_spin.value() * self.dt
 
-        T1 = self.left_body.heat_adding(-Q)
-        T2 = self.right_body.heat_adding(Q)
+        T1 = self.left_body.heat_adding(-Q + Q_heater1)
+        T2 = self.right_body.heat_adding(Q + Q_heater2)
+
         self.current_time += self.dt
         self.time_history.append(self.current_time)
         self.body1_temp_history.append(T1)
@@ -324,10 +352,36 @@ class HeatTransfer(QWidget):
 
         red1 = int((T1 / 200) * 255)
         red2 = int((T2 / 200) * 255)
+        if red1 > 255:
+            red1 = 255
+        if red2 > 255:
+            red2 = 255
+
         self.body1.setStyleSheet(f"background-color: rgb({red1}, 0, 0);")
         self.body2.setStyleSheet(f"background-color: rgb({red2}, 0, 0);")
         self.conducting_bar.setStyleSheet(f"background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgb({red1}, 0, 0), stop:1 rgb({red2}, 0, 0));")
 
+        if abs(T1 - T2) < 0.05:
+            self.timer.stop()
+            self.show_equilibrium_results()
+            self.start_button.setChecked(False)
+
+    def show_equilibrium_results(self):
+        results = (
+            f"Body 1\n"
+            f"Mass: {self.left_body.mass:.2f} kg\n"
+            f"Material: {self.left_material_combo.currentText()}\n"
+            f"Specific heat (c): {self.left_body.C:.2f} J/kg°C\n"
+            f"Heater: {self.left_heater_spin.value():.1f} W\n"
+            f"Final temperature: {self.left_body.T:.2f} °C\n\n"
+            f"Body 2\n"
+            f"Mass: {self.right_body.mass:.2f} kg\n"
+            f"Material: {self.right_material_combo.currentText()}\n"
+            f"Specific heat (c): {self.right_body.C:.2f} J/kg°C\n"
+            f"Heater: {self.right_heater_spin.value():.1f} W\n"
+            f"Final temperature: {self.right_body.T:.2f} °C"
+        )
+        QMessageBox.information(self, "Equilibrium Results", results)
     
 
     def open_graph_window(self):
